@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}History | DocDeep{% endblock %}
+{% block topbar_title %}Reports Archive{% endblock %}
+{% block content %}
+<section class="dashboard-hero history-hero">
+  <div class="panel panel-hero">
+    <p class="eyebrow">Case Archive</p>
+    <h2>Review previous scans and reopen saved reports.</h2>
+    <p class="muted">Use this page to look through older results, filter by verdict, and open a scan again.</p>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head history-toolbar">
+    <form method="get" class="history-filter row center gap">
+      <label class="muted tiny" for="verdict">Verdict</label>
+      <select id="verdict" name="verdict" onchange="this.form.submit()">
+        <option value="">All verdicts</option>
+        {% for v in ['clean','low_risk','suspicious','high_risk','critical'] %}
+        <option value="{{ v }}" {% if selected_verdict == v %}selected{% endif %}>{{ v.replace('_', ' ') }}</option>
+        {% endfor %}
+      </select>
+    </form>
+    <a class="btn ghost" href="{{ url_for('pages.index') }}">Back to Overview</a>
+  </div>
+
+  {% if scans %}
+  <div class="table-shell">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Type</th>
+          <th>Score</th>
+          <th>Verdict</th>
+          <th>Timestamp</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in scans %}
+        <tr>
+          <td><a href="{{ url_for('pages.result', scan_id=s.id) }}">{{ s.file_name }}</a></td>
+          <td>{{ s.file_type }}</td>
+          <td>{{ s.score }}</td>
+          <td>{% set verdict=s.verdict %}{% include 'components/score_badge.html' %}</td>
+          <td>{{ s.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No history records for the selected filter.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% block title %}DocDeep | Local Threat Analysis{% endblock %}
+{% block topbar_title %}Document Scanner{% endblock %}
+{% block content %}
+<section class="dashboard-hero">
+  <div class="panel panel-hero">
+    <div class="hero-identity">
+      <div>
+        <p class="eyebrow">Overview</p>
+        <h2 class="case-title">Scan suspicious PDF and Office files locally.</h2>
+        <div class="case-subline">
+          <span class="hex-id">SET {{ '%04d'|format(total_scans) }}</span>
+          <span class="case-chip">{{ total_scans }} recent scans</span>
+        </div>
+        <p class="muted">This page gives you a quick view of recent scans, average score, and the main things the tool looks for.</p>
+      </div>
+      <div class="hero-art">
+        <span class="hero-art-label">Recent stats</span>
+        <div class="hero-art-row">
+          <span class="metric-label">Average score</span>
+          <strong>{{ avg_score }}</strong>
+        </div>
+        <div class="hero-art-row">
+          <span class="metric-label">Escalated cases</span>
+          <strong>{{ high_risk_count + suspicious_count }}</strong>
+        </div>
+        <div class="hero-art-row">
+          <span class="metric-label">High risk cases</span>
+          <strong>{{ high_risk_count }}</strong>
+        </div>
+      </div>
+    </div>
+    <div class="metric-strip">
+      <div class="metric-card">
+        <span class="metric-label">Recent scans</span>
+        <strong>{{ total_scans }}</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Average score</span>
+        <strong>{{ avg_score }}</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">High risk</span>
+        <strong>{{ high_risk_count }}</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Suspicious</span>
+        <strong>{{ suspicious_count }}</strong>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel panel-alert hero-score">
+    <p class="eyebrow">Score</p>
+    <div class="score-tile">
+      <span>Current</span>
+      <strong>{{ avg_score if avg_score else 0 }}</strong>
+    </div>
+    <div class="score-breakdown">
+      <div><span>Suspicious cases</span><strong>{{ suspicious_count }}</strong></div>
+      <div><span>Critical or high</span><strong>{{ high_risk_count }}</strong></div>
+      <div><span>Workflow mode</span><strong>Local only</strong></div>
+    </div>
+  </aside>
+</section>
+
+<section class="dashboard-grid dashboard-grid-home">
+  <div class="panel panel-upload" x-data="{loading:false,error:'',fileName:''}">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Scan File</p>
+        <h3>Launch deep inspection</h3>
+      </div>
+      <span class="badge badge-suspicious">pdf doc docx xls xlsx rtf</span>
+    </div>
+    <form id="scan-form" class="upload-form" enctype="multipart/form-data" @submit.prevent="startScan($el, $data)">
+      <label class="dropzone dropzone-hero" for="file">
+        <span class="dropzone-title">Drop a document here</span>
+        <span class="muted tiny">Or choose a local file to start analysis immediately.</span>
+      </label>
+      <div class="file-picker">
+        <label class="btn ghost" for="file">Choose File</label>
+        <span class="muted tiny" x-text="fileName || 'No file selected'"></span>
+      </div>
+      <input class="file-hidden" id="file" name="file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.rtf" required @change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''">
+      <div class="action-row">
+        <button class="btn" type="submit" :disabled="loading">Run Deep Scan</button>
+        <p class="muted tiny" x-show="loading">Submitting file and starting local scan...</p>
+      </div>
+      <p class="error tiny" x-text="error" x-show="error"></p>
+    </form>
+  </div>
+
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Detection Summary</p>
+          <h3>Main things this tool checks</h3>
+        </div>
+      </div>
+      <div class="summary-grid">
+        <div class="signal-list">
+          <div class="signal-item critical">
+            <strong>Macros or active content</strong>
+            <span>Macros, scripts, or payload markers extracted by local analyzers.</span>
+          </div>
+          <div class="signal-item warning">
+            <strong>External links and network indicators</strong>
+            <span>URLs, domains, emails, IPs, and command indicators grouped into IOC views.</span>
+          </div>
+          <div class="signal-item accent">
+            <strong>Readable output</strong>
+            <span>Score, verdict, confidence, and engine evidence stay visible in the report.</span>
+          </div>
+        </div>
+        <div class="signal-diagram">
+          <div class="signal-node primary">
+            <strong>Summary</strong>
+            <span>Verdict and confidence</span>
+          </div>
+          <div class="signal-node accent">
+            <strong>Indicators</strong>
+            <span>URLs, domains, commands</span>
+          </div>
+          <div class="signal-node">
+            <strong>Analyst notes</strong>
+            <span>Explainable local evidence</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Operating Model</p>
+          <h3>How it works</h3>
+        </div>
+      </div>
+      <ul class="list compact">
+        <li>Files remain on the machine running the app.</li>
+        <li>No automatic execution is required to inspect document structure.</li>
+        <li>Results can be exported and reviewed later.</li>
+        <li>This is a scanning aid, not a final decision maker.</li>
+      </ul>
+    </section>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Recent Cases</p>
+      <h3>Recent scans</h3>
+    </div>
+    <a class="btn ghost" href="{{ url_for('pages.history') }}">Open History</a>
+  </div>
+  {% if recent %}
+  <div class="table-shell">
+    <table>
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Type</th>
+          <th>Score</th>
+          <th>Verdict</th>
+          <th>Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in recent %}
+        <tr>
+          <td><a href="{{ url_for('pages.result', scan_id=s.id) }}">{{ s.file_name }}</a></td>
+          <td>{{ s.file_type }}</td>
+          <td>{{ s.score }}</td>
+          <td>{% set verdict=s.verdict %}{% include 'components/score_badge.html' %}</td>
+          <td>{{ s.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="muted">No scans yet. Start with a file above to populate the dashboard.</p>
+  {% endif %}
+</section>
+{% endblock %}

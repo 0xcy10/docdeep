@@ -1,0 +1,314 @@
+{% extends 'base.html' %}
+{% block title %}Result | DocDeep{% endblock %}
+{% block topbar_title %}Scan Result{% endblock %}
+{% block content %}
+{% if live_task and not report %}
+<section class="panel live-panel" data-task-id="{{ live_task.task_id }}" id="live-task-card">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Scan In Progress</p>
+      <h2>{{ live_task.file_name }}</h2>
+    </div>
+    <span class="badge badge-suspicious">live</span>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" style="width: {{ live_task.progress }}%"></div></div>
+  <p id="live-status">{{ live_task.message }} ({{ live_task.progress }}%)</p>
+  <p class="muted tiny">This page polls local scan status and redirects automatically when the report is ready.</p>
+</section>
+{% elif report and scan %}
+{% set findings = report.findings or [] %}
+{% set reasons = report.reasons or [] %}
+{% set iocs = report.iocs %}
+{% set file_data = report.file or {} %}
+{% set hash_data = file_data.hashes or {} %}
+{% set malicious_findings = findings | selectattr('category', 'equalto', 'known_bad') | list %}
+{% set structural_findings = findings | selectattr('category', 'equalto', 'structural') | list %}
+
+<section class="result-hero-grid">
+  <div class="panel panel-hero">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Case File</p>
+        <h2 class="case-title">{{ scan.file_name }}</h2>
+        <div class="case-subline">
+          <span class="hex-id">{{ (hash_data.sha256 or scan.id|string)[:12] }}</span>
+          <span class="case-chip">{{ report.confidence }} confidence</span>
+          <span class="case-chip">{{ findings|length }} findings</span>
+        </div>
+      </div>
+      <a class="btn ghost" href="{{ url_for('pages.history') }}">Back to Reports</a>
+    </div>
+    <div class="result-meta-grid">
+      <div class="meta-block">
+        <span class="meta-label">File type</span>
+        <strong>{{ scan.file_type }}</strong>
+      </div>
+      <div class="meta-block">
+        <span class="meta-label">MIME</span>
+        <strong>{{ scan.mime_type or 'unknown' }}</strong>
+      </div>
+      <div class="meta-block">
+        <span class="meta-label">File size</span>
+        <strong>{{ scan.file_size }} bytes</strong>
+      </div>
+      <div class="meta-block">
+        <span class="meta-label">Scan ID</span>
+        <strong>{{ scan.id }}</strong>
+      </div>
+    </div>
+    <div class="signal-item accent">
+      <strong>{{ report.summary_text }}</strong>
+      <span>{{ report.confidence_explanation }}</span>
+    </div>
+  </div>
+
+  <div class="panel panel-alert hero-score">
+    <p class="eyebrow">High</p>
+    <div class="score-tile score-tile-live">
+      <span>{{ report.verdict.replace('_', ' ') }}</span>
+      <strong>{{ report.score }}</strong>
+    </div>
+    <div class="score-breakdown">
+      <div><span>Reasons</span><strong>{{ reasons|length }}</strong></div>
+      <div><span>Network IOCs</span><strong>{{ iocs.urls|length + iocs.domains|length + iocs.ips|length }}</strong></div>
+      <div><span>Commands</span><strong>{{ iocs.suspicious_commands|length }}</strong></div>
+    </div>
+  </div>
+
+  <aside class="stack">
+    <section class="panel side-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">File Info</p>
+          <h3>Submission details</h3>
+        </div>
+      </div>
+      <dl class="info-list">
+        <div><dt>Scanned at</dt><dd>{{ scan.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</dd></div>
+        <div><dt>Verdict</dt><dd>{% set verdict=report.verdict %}{% include 'components/score_badge.html' %}</dd></div>
+        <div><dt>SHA256</dt><dd class="mono">{{ hash_data.sha256 or 'n/a' }}</dd></div>
+        <div><dt>SHA1</dt><dd class="mono">{{ hash_data.sha1 or 'n/a' }}</dd></div>
+      </dl>
+    </section>
+
+    <section class="panel side-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Exports</p>
+          <h3>Share the report</h3>
+        </div>
+      </div>
+      <div class="stack compact-stack">
+        <a class="btn ghost" href="{{ url_for('exports.export_json', scan_id=scan.id) }}">Export JSON</a>
+        <a class="btn ghost" href="{{ url_for('exports.export_html', scan_id=scan.id) }}">Export HTML</a>
+      </div>
+    </section>
+  </aside>
+</section>
+
+<section class="dashboard-grid result-main-grid">
+  <div class="stack">
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Detection Summary</p>
+          <h3>Top reasons</h3>
+        </div>
+      </div>
+      {% if reasons %}
+      <div class="summary-grid">
+        <div class="signal-list">
+          {% for reason in report.top_reasons %}
+          <div class="signal-item critical">
+            <strong>{{ reason }}</strong>
+            <span>Raised by one or more configured analyzers during the local scan.</span>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="signal-diagram">
+          <div class="signal-node primary">
+            <strong>Summary</strong>
+            <span>Main result</span>
+          </div>
+          <div class="signal-node accent">
+            <strong>Indicators</strong>
+            <span>Network and command items</span>
+          </div>
+          <div class="signal-node">
+            <strong>Evidence</strong>
+            <span>Raw engine output</span>
+          </div>
+        </div>
+      </div>
+      {% else %}
+      <p class="muted">No high-signal findings were observed.</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Findings</p>
+          <h3>Engine output</h3>
+        </div>
+      </div>
+      {% if findings %}
+      <div class="stack">
+        {% for finding in findings %}
+          {% include 'components/finding_card.html' %}
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="muted">No findings returned by configured engines.</p>
+      {% endif %}
+    </section>
+
+    {% if malicious_findings %}
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Malicious Signals</p>
+          <h3>Known-bad extracts</h3>
+        </div>
+      </div>
+      <div class="stack">
+        {% for finding in findings %}
+          {% if finding.category == 'known_bad' or finding.type in ['php_payload_marker', 'clamav_detection'] %}
+          <div class="extract-card">
+            <div class="row between center">
+              <strong>{{ finding.type }}</strong>
+              <span class="chip">{{ finding.severity }}</span>
+            </div>
+            <p>{{ finding.message }}</p>
+            <p class="muted tiny">Engine: {{ finding.engine }} | Category: {{ finding.category }}</p>
+            {% if finding.evidence %}
+              {% for ev in finding.evidence %}
+              <pre class="extract-snippet">{{ ev }}</pre>
+              {% endfor %}
+            {% else %}
+            <p class="muted tiny">No inline snippet available from this engine output.</p>
+            {% endif %}
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if structural_findings %}
+    <section class="panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Structural Issues</p>
+          <h3>Broken or malformed document traits</h3>
+        </div>
+      </div>
+      <div class="stack">
+        {% for finding in findings %}
+          {% if finding.category == 'structural' or 'malformed' in finding.type or 'mismatch' in finding.type or 'broken' in finding.type %}
+          <div class="extract-card structural">
+            <div class="row between center">
+              <strong>{{ finding.type }}</strong>
+              <span class="chip">{{ finding.severity }}</span>
+            </div>
+            <p>{{ finding.message }}</p>
+            <p class="muted tiny">Engine: {{ finding.engine }} | Category: {{ finding.category }}</p>
+          </div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% include 'components/ioc_table.html' %}
+
+    <section class="panel" x-data="{open:false}">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Technical Details</p>
+          <h3>Hashes, metadata, and engine output</h3>
+        </div>
+        <button class="btn ghost" @click="open=!open" x-text="open ? 'Hide' : 'Show'"></button>
+      </div>
+      <div x-show="open" x-transition class="stack">
+        <div>
+          <h4>Hashes</h4>
+          <ul class="list mono">
+            <li>SHA256: <code>{{ hash_data.sha256 or 'n/a' }}</code> <button class="icon-btn" onclick="copyText('{{ (hash_data.sha256 or 'n/a')|replace("'", "\\'") }}')">Copy</button></li>
+            <li>SHA1: <code>{{ hash_data.sha1 or 'n/a' }}</code> <button class="icon-btn" onclick="copyText('{{ (hash_data.sha1 or 'n/a')|replace("'", "\\'") }}')">Copy</button></li>
+            <li>MD5: <code>{{ hash_data.md5 or 'n/a' }}</code> <button class="icon-btn" onclick="copyText('{{ (hash_data.md5 or 'n/a')|replace("'", "\\'") }}')">Copy</button></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Metadata</h4>
+          <pre>{{ report.metadata | tojson(indent=2) }}</pre>
+        </div>
+
+        <div>
+          <h4>Engine Outputs</h4>
+          <pre>{{ report.engines | tojson(indent=2) }}</pre>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="panel side-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Risk Insights</p>
+          <h3>Signal counts</h3>
+        </div>
+      </div>
+      <div class="metric-stack">
+        <div class="metric-row">
+          <span>Total findings</span>
+          <strong>{{ findings|length }}</strong>
+        </div>
+        <div class="metric-row">
+          <span>Top reasons</span>
+          <strong>{{ reasons|length }}</strong>
+        </div>
+        <div class="metric-row">
+          <span>URLs</span>
+          <strong>{{ iocs.urls|length }}</strong>
+        </div>
+        <div class="metric-row">
+          <span>Domains</span>
+          <strong>{{ iocs.domains|length }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel side-panel">
+      <div class="panel-head">
+        <div>
+          <p class="eyebrow">Indicators</p>
+          <h3>Quick notes</h3>
+        </div>
+      </div>
+      <div class="signal-list mini">
+        <div class="signal-item accent">
+          <strong>Commands</strong>
+          <span>{{ iocs.suspicious_commands|length }} suspicious commands extracted.</span>
+        </div>
+        <div class="signal-item warning">
+          <strong>Network IOCs</strong>
+          <span>{{ iocs.urls|length + iocs.domains|length + iocs.ips|length }} network-facing indicators identified.</span>
+        </div>
+        <div class="signal-item critical">
+          <strong>Confidence</strong>
+          <span>{{ report.confidence }} confidence with {{ findings|length }} total findings.</span>
+        </div>
+      </div>
+    </section>
+  </div>
+</section>
+{% else %}
+<section class="panel">
+  <h2>Result Unavailable</h2>
+  <p class="muted">The requested scan result was not found.</p>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% block title %}Rules & Config | DocDeep{% endblock %}
+{% block topbar_title %}Rules and Configuration{% endblock %}
+{% block content %}
+<section class="dashboard-hero">
+  <div class="panel panel-hero">
+    <p class="eyebrow">Engine Availability</p>
+    <h2>Check which local analyzers and adapters are available.</h2>
+    <p class="muted">This page is read-only. It is mainly here to show what is enabled and what the app can access on this machine.</p>
+  </div>
+</section>
+
+<section class="grid two">
+  {% for name, data in availability.items() %}
+    {% include 'components/engine_status.html' %}
+  {% endfor %}
+</section>
+
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">CURRENT CONFIG</p>
+      <h3>Local runtime values</h3>
+    </div>
+  </div>
+  <ul class="list mono">
+    <li>App version: {{ config.APP_VERSION }}</li>
+    <li>YARA rules path: {{ config.YARA_RULES_PATH }}</li>
+    <li>Tika enabled: {{ config.ENABLE_TIKA }}</li>
+    <li>ClamAV enabled: {{ config.ENABLE_CLAMAV }}</li>
+    <li>Optional PDF tools enabled: {{ config.ENABLE_PDF_OPTIONAL_TOOLS }}</li>
+    <li>Upload folder: {{ config.UPLOAD_FOLDER }}</li>
+    <li>Workspace folder: {{ config.TEMP_WORKSPACE_FOLDER }}</li>
+  </ul>
+</section>
+{% endblock %}

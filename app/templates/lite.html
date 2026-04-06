@@ -1,0 +1,128 @@
+{% extends 'base.html' %}
+{% block title %}DocDeep Lite{% endblock %}
+{% block topbar_title %}Quick Scan{% endblock %}
+{% block content %}
+<section class="dashboard-hero lite-hero">
+  <div class="panel panel-hero">
+    <p class="eyebrow">Quick Workflow</p>
+    <h2>Run a scan and get a small result preview right away.</h2>
+    <p class="muted">This page keeps the process simple: choose a file, run the scan, and view a short summary.</p>
+  </div>
+</section>
+
+<section class="dashboard-grid dashboard-grid-home">
+  <section class="panel panel-upload lite-top">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Quick Scan</p>
+        <h3>Run a scan</h3>
+      </div>
+    </div>
+    <form id="lite-form" enctype="multipart/form-data" class="upload-form">
+      <label class="dropzone dropzone-hero" for="lite-file">
+        <span class="dropzone-title">Drop a document here</span>
+        <span class="muted tiny">You will get a short preview here, and the full report will still be available.</span>
+      </label>
+      <div class="file-picker">
+        <label class="btn ghost" for="lite-file">Choose File</label>
+        <span id="lite-file-name" class="muted tiny">No file selected</span>
+      </div>
+      <input id="lite-file" class="file-hidden" type="file" name="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.rtf" required>
+      <button class="btn" type="submit">Run Lite Scan</button>
+    </form>
+
+    <div id="lite-progress" class="muted tiny lite-status">No scan yet.</div>
+    <pre id="lite-output" class="lite-output">No scan yet.</pre>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <p class="eyebrow">Recent Scans</p>
+        <h3>Recent quick scans</h3>
+      </div>
+      <a class="btn ghost" href="{{ url_for('pages.history') }}">Open History</a>
+    </div>
+    {% if recent %}
+    <div class="table-shell">
+      <table>
+        <thead>
+          <tr>
+            <th>File</th>
+            <th>Score</th>
+            <th>Verdict</th>
+            <th>Open</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in recent %}
+          <tr>
+            <td>{{ s.file_name }}</td>
+            <td>{{ s.score }}</td>
+            <td>{% set verdict=s.verdict %}{% include 'components/score_badge.html' %}</td>
+            <td><a href="{{ url_for('pages.result', scan_id=s.id) }}">Result</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted tiny">No scans yet in lite mode.</p>
+    {% endif %}
+  </section>
+</section>
+
+<script>
+const form = document.getElementById('lite-form');
+const fileInput = document.getElementById('lite-file');
+const fileName = document.getElementById('lite-file-name');
+const progress = document.getElementById('lite-progress');
+const output = document.getElementById('lite-output');
+
+fileInput.addEventListener('change', () => {
+  fileName.textContent = fileInput.files[0] ? fileInput.files[0].name : 'No file selected';
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  progress.textContent = 'Submitting scan...';
+  output.textContent = 'Running...';
+
+  const formData = new FormData(form);
+  const res = await fetch('/api/scan', { method: 'POST', body: formData });
+  const payload = await res.json();
+  if (!res.ok) {
+    progress.textContent = payload.error || 'Failed';
+    return;
+  }
+
+  const poll = async () => {
+    const statusRes = await fetch(payload.status_url);
+    const status = await statusRes.json();
+    progress.textContent = `${status.message} (${status.progress || 0}%)`;
+
+    if (status.status === 'completed' && status.scan_id) {
+      const recRes = await fetch(`/api/scan-record/${status.scan_id}`);
+      const rec = await recRes.json();
+      output.textContent = JSON.stringify({
+        scan_id: rec.id,
+        verdict: rec.verdict,
+        score: rec.score,
+        confidence: rec.confidence,
+        reasons: rec.report.reasons || []
+      }, null, 2);
+      progress.innerHTML = `Done. <a href="/results/${status.scan_id}">Open full result</a>`;
+      return;
+    }
+
+    if (status.status === 'failed') {
+      output.textContent = status.error || 'Scan failed';
+      return;
+    }
+    setTimeout(poll, 1100);
+  };
+
+  poll();
+});
+</script>
+{% endblock %}

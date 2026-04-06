@@ -1,0 +1,16 @@
+<div class="panel finding {{ finding.severity }}">
+  <div class="row between center">
+    <strong>{{ finding.type }}</strong>
+    <span class="chip">{{ finding.severity }}</span>
+  </div>
+  <p>{{ finding.message }}</p>
+  {% if finding.evidence %}
+    <p class="muted tiny">Evidence:</p>
+    <ul class="list mono tiny">
+      {% for ev in finding.evidence[:3] %}
+      <li><code>{{ ev }}</code></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <p class="muted tiny">Engine: {{ finding.engine }} | Category: {{ finding.category }}</p>
+</div>

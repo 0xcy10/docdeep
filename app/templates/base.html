@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ app_name }} v{{ app_version }}{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  <script defer src="{{ url_for('static', filename='js/app.js') }}"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand-mark" href="{{ url_for('pages.index') }}">
+        <span class="brand-icon">
+          <img src="{{ url_for('static', filename='favicon.svg') }}" alt="DocDeep logo">
+        </span>
+        <span>
+          <strong>Dashboard</strong>
+          <small>Powered by Shellax • v{{ app_version }}</small>
+        </span>
+      </a>
+
+      <nav class="nav-panel">
+        <a class="nav-link {% if request.endpoint == 'pages.index' %}is-active{% endif %}" href="{{ url_for('pages.index') }}">
+          <span class="nav-link__icon">DB</span>
+          <span>Dashboard</span>
+        </a>
+        <a class="nav-link {% if request.endpoint == 'pages.lite' %}is-active{% endif %}" href="{{ url_for('pages.lite') }}">
+          <span class="nav-link__icon">QS</span>
+          <span>Scan File</span>
+        </a>
+        <a class="nav-link {% if request.endpoint in ['pages.history', 'pages.history_typo_alias'] %}is-active{% endif %}" href="{{ url_for('pages.history') }}">
+          <span class="nav-link__icon">RP</span>
+          <span>Reports</span>
+        </a>
+        <a class="nav-link {% if request.endpoint == 'pages.settings' %}is-active{% endif %}" href="{{ url_for('pages.settings') }}">
+          <span class="nav-link__icon">ST</span>
+          <span>Settings</span>
+        </a>
+      </nav>
+
+      <section class="sidebar-card">
+        <p class="eyebrow">NOTES</p>
+        <h3>Scan files locally and review the results.</h3>
+        <p class="muted tiny">{{ app_tagline }}</p>
+        <div class="sidebar-foot">
+          <a href="{{ url_for('pages.index') }}">Overview</a>
+          <a href="{{ url_for('pages.lite') }}">Quick Scan</a>
+        </div>
+      </section>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div>
+          <p class="topbar-subtitle">DocDeep</p>
+          <h1 class="topbar-title">{% block topbar_title %}Document Scanner{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="utility-icon">Q</span>
+          <span class="utility-icon">A</span>
+          <span class="utility-icon">L</span>
+          <div class="status-pill">
+            <span class="status-dot"></span>
+            <span>Local engines only</span>
+          </div>
+          <a class="btn ghost" href="{{ url_for('pages.index') }}">New Scan</a>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="footer">
+        <p>{{ app_tagline }} • v{{ app_version }}</p>
+        <p class="muted">Local scanning only. Results still need review.</p>
+      </footer>
+    </div>
+  </div>
+</body>
+</html>

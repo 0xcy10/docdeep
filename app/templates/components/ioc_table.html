@@ -1,0 +1,24 @@
+<div class="panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">IOC EXTRACTION</p>
+      <h3>Extracted IOCs</h3>
+    </div>
+  </div>
+  <div class="ioc-grid">
+    {% for label, values in [('URLs', iocs.urls), ('Emails', iocs.emails), ('IPs', iocs.ips), ('Domains', iocs.domains), ('Commands', iocs.suspicious_commands)] %}
+      <div class="ioc-panel">
+        <h4>{{ label }} <span class="muted">({{ values|length }})</span></h4>
+        {% if values %}
+          <ul class="ioc-list">
+            {% for value in values %}
+              <li class="row between center"><code>{{ value }}</code><button class="icon-btn" onclick="copyText('{{ value|replace("'", "\\'") }}')">Copy</button></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted tiny">None</p>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>

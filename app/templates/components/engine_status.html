@@ -1,0 +1,11 @@
+<div class="panel">
+  <div class="row between center">
+    <strong>{{ name }}</strong>
+    {% if data.available %}
+      <span class="chip good">available</span>
+    {% else %}
+      <span class="chip">not configured</span>
+    {% endif %}
+  </div>
+  <p class="muted tiny">status: {{ data.status if data.status else 'unknown' }}</p>
+</div>
